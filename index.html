@@ -56,6 +56,9 @@ button:active{background:#394147;box-shadow:inset 0 1px 3px #000}
 #find{flex:1;min-width:0;background:#1d2327;border:1px solid #000;padding:6px 8px;border-radius:3px}
 #namer{left:50%;top:70px;width:min(340px,94%);transform:translateX(-50%);z-index:20}
 #nv{flex:1;min-width:0;background:#0f1a14;border:1px solid #000;color:var(--gr);padding:8px;font:bold 16px Consolas,monospace}
+#part{left:50%;top:60px;width:min(320px,94%);transform:translateX(-50%);z-index:20}
+#art{width:100%;background:#0f1a14;border:1px solid #000;color:var(--gr);padding:8px;font:bold 15px Consolas,monospace;margin-bottom:8px}
+#parts{display:grid;grid-template-columns:1fr 1fr;gap:6px}#parts button{padding:9px}
 #live{display:flex;gap:4px;align-items:center;overflow-x:auto;padding:5px 2px 0;white-space:nowrap;min-height:31px;flex:none;color:#9fadb4}
 #live button{padding:3px 8px;flex:none}
 #beat{left:10px;top:10px;width:min(360px,calc(100% - 8px))}
@@ -97,7 +100,7 @@ button:active{background:#394147;box-shadow:inset 0 1px 3px #000}
 <div id="title"><i>●</i> VersePad 2009</div>
 <nav id="menu"></nav>
 <div id="bar">
- <button data-a="home">⌂ Home</button><button data-a="beat">Beat ▶</button><button data-a="rhymeSel">Rhyme ♪</button>
+ <button data-a="home">⌂ Home</button><button data-a="beat">Beat ▶</button><button data-a="part">+ Part</button><button data-a="rhymeSel">Rhyme ♪</button>
  <div class="lcd"><span id="cw">0</span><small>WORDS</small></div>
  <div class="lcd"><span id="cl">0</span><small>LINES</small></div>
  <div class="lcd"><span id="cs">0</span><small>SYLL.</small></div>
@@ -115,6 +118,8 @@ button:active{background:#394147;box-shadow:inset 0 1px 3px #000}
   <div id="grid"></div><p style="padding:5px 8px 8px;color:#aab8bf">Tap squares to change the beat.</p></div>
  <div class="win" id="namer"><header><span id="nt">Name your song</span><button data-close>✕</button></header>
   <form id="nf" style="display:flex;gap:6px;padding:10px"><input id="nv" maxlength="60" autocomplete="off" aria-label="Song name" placeholder="Song name"><button class="big">OK</button></form></div>
+ <div class="win" id="part"><header>Add song part<button data-close>✕</button></header>
+  <div style="padding:10px"><input id="art" maxlength="40" placeholder="Artist, e.g. Rukus" aria-label="Artist name" autocomplete="off"><div id="parts"></div></div></div>
  <div class="win" id="rh"><header>Rhyme Helper<button data-close>✕</button></header>
   <form id="f"><input id="q" placeholder="type a word" autocomplete="off" autocapitalize="off" aria-label="Word to rhyme"><button>Find</button></form>
   <div class="opts"><label><input type="checkbox" id="near"> Near rhymes too</label><span id="num"></span></div>
@@ -139,10 +144,13 @@ const text=$('text'),say=m=>$('status').textContent=m;
 const clean=w=>w.toLowerCase().replace(/’/g,"'").replace(/[^a-z']/g,'').replace(/^'+|'+$/g,'');
 function syl(w){w=clean(w);if(!w)return 0;const e=words.get(w);if(e)return e.n;
  const m=w.replace(/(?:[^laeiouy]es|ed|[^laeiouy]e)$/,'').match(/[aeiouyåäö]{1,2}/g);return m?m.length:1}
+const isHead=l=>/^\s*(\[[^\]]*\]|(intro|verse|pre-?chorus|post-?chorus|chorus|hook|bridge|refrain|interlude|outro)(\s*\d+)?\s*(\[[^\]]*\])?\s*:?)\s*$/i.test(l);
+const lyrics=t=>t.split('\n').filter(l=>!isHead(l));
 function count(){
- let tw=0,ts=0;const lines=text.value.split('\n');
- $('gut').textContent=lines.map((l,i)=>{const a=l.split(/\s+/).filter(x=>/[\p{L}\p{N}]/u.test(x));const n=a.reduce((t,w)=>t+syl(w),0);tw+=a.length;ts+=n;return i+1}).join('\n');
- $('cw').textContent=tw;$('cs').textContent=ts;$('cl').textContent=lines.filter(l=>l.trim()).length;
+ let tw=0,ts=0,n=0;
+ $('gut').textContent=text.value.split('\n').map(l=>{if(!l.trim()||isHead(l))return ' ';
+  const a=l.split(/\s+/).filter(x=>/[\p{L}\p{N}]/u.test(x));tw+=a.length;ts+=a.reduce((t,w)=>t+syl(w),0);return ++n}).join('\n');
+ $('cw').textContent=tw;$('cs').textContent=ts;$('cl').textContent=n;
 }
 const colors=['#ffa02f','#a6e22e','#5cc8ff','#ff6b8b','#c59bff','#ffd84d'];
 let onlyFav=false;
@@ -158,7 +166,7 @@ function rack(){
   const [top,pre,meta]=d.children,[ren,dup,del]=meta.lastChild.children,star=top.lastChild;
   top.style.background=colors[(p.c||0)%colors.length];top.firstChild.textContent=p.name||'Untitled';star.textContent=p.fav?'★':'☆';
   pre.textContent=p.text.trim().split('\n').slice(0,5).join('\n')||'(empty)';
-  meta.firstChild.textContent=(p.text.match(/\S+/g)||[]).length+' words'+(p.at?' · '+ago(p.at):'');ren.onclick=e=>{e.stopPropagation();askName('Rename song',p.name,n=>{p.name=n;if(S.pages[S.cur]==p)$('name').value=n;save();rack()})};
+  meta.firstChild.textContent=(lyrics(p.text).join(' ').match(/\S+/g)||[]).length+' words'+(p.at?' · '+ago(p.at):'');ren.onclick=e=>{e.stopPropagation();askName('Rename song',p.name,n=>{p.name=n;if(S.pages[S.cur]==p)$('name').value=n;save();rack()})};
   d.onclick=()=>openSong(p);
   star.onclick=e=>{e.stopPropagation();p.fav=!p.fav;save();rack()};
   dup.onclick=e=>{e.stopPropagation();S.pages.push({name:p.name+' (copy)',text:p.text,at:Date.now(),c:S.pages.length});save();rack()};
@@ -177,8 +185,8 @@ function askName(title,value,done,hint){$('nt').textContent=title;$('nv').value=
 $('nf').onsubmit=e=>{e.preventDefault();const v=$('nv').value.trim();if(!v&&$('nt').textContent=='Rename song')return;$('namer').classList.remove('show');named(v)};
 function live(){
  const box=$('live');box.textContent='';
- const before=text.value.slice(0,text.selectionStart).split('\n');
- let line=before.pop(),src=before.reverse().find(l=>clean(l.trim().split(/\s+/).pop()||''));
+ const before=lyrics(text.value.slice(0,text.selectionStart));
+ let line=before.pop()||'',src=before.reverse().find(l=>clean(l.trim().split(/\s+/).pop()||''));
  const w=clean((src||line).trim().split(/\s+/).pop()||''),e=words.get(w);
  if(!e){box.textContent='Rhymes for your last line show up here.';return}
  box.append('♪ '+w+':');
@@ -188,6 +196,16 @@ function live(){
 $('find').oninput=rack;
 $('sort').onclick=()=>{S.az=!S.az;save();rack()};
 $('fav').onclick=()=>{onlyFav=!onlyFav;rack()};
+['Intro','Verse','Pre-Chorus','Chorus','Bridge','Outro'].forEach(name=>{
+ const b=document.createElement('button');b.textContent=name;$('parts').append(b);
+ b.onclick=()=>{const who=$('art').value.replace(/[\[\]]/g,'').trim();S.pages[S.cur].artist=S.artist=who;
+  const num=name=='Verse'?' '+(text.value.split('\n').filter(l=>isHead(l)&&/^\s*\[?verse/i.test(l)).length+1):'';
+  const at=text.selectionStart,pre=text.value.slice(0,at),post=text.value.slice(text.selectionEnd);
+  const gap=!pre?'':pre.endsWith('\n\n')?'':pre.endsWith('\n')?'\n':'\n\n';
+  insert(gap+name+num+(who?' ['+who+']':'')+(post.startsWith('\n')?'':'\n'));
+  if(post.startsWith('\n'))text.selectionStart=text.selectionEnd=text.selectionStart+1;
+  $('part').classList.remove('show');text.focus();live()};
+});
 /* beat */
 const lanes=['Kick','Snare','Hat'];
 if(!S.beat)S.beat={bpm:90,p:['1000000010100000','0000100000001000','1010101010101010']};
@@ -266,7 +284,7 @@ const act={
  redo(){text.focus();document.execCommand('redo');changed()},
  selall(){text.focus();text.select()},
  date(){insert(new Date().toLocaleDateString('en-GB',{day:'numeric',month:'long',year:'numeric'}))},
- verse(){insert('[Verse]\n')},chorus(){insert('[Chorus]\n')},
+ part(){editor();$('art').value=S.pages[S.cur].artist??S.artist??'';open('part')},
  paper:()=>flag('cream'),gut:()=>flag('nogut'),bar:()=>flag('nobar'),
  big:()=>size(1),small:()=>size(-1),
  rh(){editor();open('rh')},
@@ -280,7 +298,7 @@ const act={
 };
 const menus={
  File:[['Home screen','home'],['New song','new'],['Rename song','rename'],['Copy song','copy'],0,['Clear song','clear']],
- Edit:[['Undo','undo'],['Redo','redo'],['Select all','selall'],0,['Insert date','date'],['Insert [Verse]','verse'],['Insert [Chorus]','chorus']],
+ Edit:[['Undo','undo'],['Redo','redo'],['Select all','selall'],0,['Insert date','date'],['Add song part','part']],
  View:[['Cream / dark paper','paper'],['Bigger text','big'],['Smaller text','small'],0,['Line numbers','gut'],['Toolbar','bar']],
  Window:[['Rhyme Helper','rh'],['Beat','beat'],['Reset window position','reset'],['Close all windows','closeAll']],
  Tools:[['Rhyme Helper','rh','F9'],['Beat maker','beat'],['Rhyme last word','rhymeSel','F10']],
