@@ -6,7 +6,7 @@ A small writing app for lyrics and verses, styled like a 2009 music studio progr
 
 ## Features
 - Home screen with all your songs: search, sort, favourites, rename, clone, delete
-- Editor with a syllable count beside each line
+- Editor with numbered lines and a syllable total
 - Rhyme Helper (Tools menu) and live rhyme suggestions for your last line (English)
 - A 16-step drum beat to write to
 
